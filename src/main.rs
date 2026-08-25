@@ -1,26 +1,24 @@
-use std::net::UdpSocket;
+use bytes::BytesMut;
+use tokio::net::UdpSocket;
+use tracing::{debug, info};
 
-fn main() {
-    // You can use print statements as follows for debugging, they'll be visible when running tests.
-    println!("Logs from your program will appear here!");
+#[tokio::main]
+async fn main() -> color_eyre::eyre::Result<()> {
+    color_eyre::install()?;
 
-    // TODO: Uncomment the code below to pass the first stage
-    let udp_socket = UdpSocket::bind("127.0.0.1:2053").expect("Failed to bind to address");
-    let mut buf = [0; 512];
+    let udp_socket = UdpSocket::bind("127.0.0.1:2053").await?;
+    let mut req = BytesMut::with_capacity(512);
+    let mut res = BytesMut::with_capacity(512);
+
+    info!("Server ready");
 
     loop {
-        match udp_socket.recv_from(&mut buf) {
-            Ok((size, source)) => {
-                println!("Received {} bytes from {}", size, source);
-                let response = [];
-                udp_socket
-                    .send_to(&response, source)
-                    .expect("Failed to send response");
-            }
-            Err(e) => {
-                eprintln!("Error receiving data: {}", e);
-                break;
-            }
-        }
+        req.clear();
+        res.clear();
+
+        let (size, source) = udp_socket.recv_buf_from(&mut req).await?;
+        debug!("Received {size} bytes from {source}");
+        udp_socket.send_to(&res, source).await?;
+        debug!("Sent response");
     }
 }

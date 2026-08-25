@@ -17,6 +17,10 @@ strip         = true
 
 
 [dependencies]
-anyhow    = "1"    # error handling
-bytes     = "1.12" # helps manage buffers
-thiserror = "2"    # error handling
+anyhow             = "1"
+bytes              = "1.12"
+color-eyre         = "0.6.5"
+thiserror          = "2"
+tokio              = { version = "1.53.1", features = [ "full" ] }
+tracing            = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = [ "env-filter", "json" ] }
