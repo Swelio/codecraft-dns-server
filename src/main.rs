@@ -24,7 +24,7 @@ async fn main() -> color_eyre::eyre::Result<()> {
         debug!("Received {size} bytes from {source}");
 
         let header = &req[..2];
-        res.copy_from_slice(header);
+        res.extend_from_slice(header);
 
         udp_socket.send_to(&res, source).await?;
         debug!("Sent response");
