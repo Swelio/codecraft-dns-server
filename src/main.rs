@@ -1,14 +1,18 @@
+// pub mod message;
+
 use bytes::BytesMut;
 use tokio::net::UdpSocket;
 use tracing::{debug, info};
+
+const MAX_SIZE: usize = 512;
 
 #[tokio::main]
 async fn main() -> color_eyre::eyre::Result<()> {
     color_eyre::install()?;
 
     let udp_socket = UdpSocket::bind("127.0.0.1:2053").await?;
-    let mut req = BytesMut::with_capacity(512);
-    let mut res = BytesMut::with_capacity(512);
+    let mut req = BytesMut::with_capacity(MAX_SIZE);
+    let mut res = BytesMut::with_capacity(MAX_SIZE);
 
     info!("Server ready");
 
@@ -18,6 +22,10 @@ async fn main() -> color_eyre::eyre::Result<()> {
 
         let (size, source) = udp_socket.recv_buf_from(&mut req).await?;
         debug!("Received {size} bytes from {source}");
+
+        let header = &req[..2];
+        res.copy_from_slice(header);
+
         udp_socket.send_to(&res, source).await?;
         debug!("Sent response");
     }
