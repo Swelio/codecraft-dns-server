@@ -14,18 +14,17 @@ async fn main() -> color_eyre::eyre::Result<()> {
     color_eyre::install()?;
 
     let udp_socket = UdpSocket::bind("127.0.0.1:2053").await?;
-    let mut req = BytesMut::with_capacity(MAX_SIZE);
+    let mut buf = BytesMut::with_capacity(MAX_SIZE);
 
     info!("Server ready");
 
     loop {
-        req.clear();
+        buf.clear();
 
-        let (size, source) = udp_socket.recv_buf_from(&mut req).await?;
+        let (size, source) = udp_socket.recv_buf_from(&mut buf).await?;
         debug!("Received {size} bytes from {source}");
 
-        let header = &req[..12];
-        let mut message = Message::try_from(BytesMut::from(header))?;
+        let mut message = Message::try_from(BytesMut::from(&buf[..size]))?;
         message.toggle_qr();
 
         udp_socket.send_to(message.as_ref(), source).await?;
