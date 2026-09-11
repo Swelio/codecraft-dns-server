@@ -7,6 +7,7 @@ use tracing::{debug, info};
 use self::message::Message;
 
 const MAX_SIZE: usize = 0x0200;
+const RECORDS: &[&str] = &["codecrafters.io"];
 
 #[tokio::main]
 async fn main() -> color_eyre::eyre::Result<()> {
