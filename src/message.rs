@@ -1,3 +1,5 @@
+pub mod builder;
+
 use bytes::{BufMut, BytesMut};
 
 #[derive(Debug)]

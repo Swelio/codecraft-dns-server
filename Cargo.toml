@@ -1,9 +1,8 @@
 [package]
-authors      = [ "Codecrafters <hello@codecrafters.io>" ]
-edition      = "2024"
-name         = "codecrafters-dns-server"
-rust-version = "1.96"
-version      = "0.1.0"
+authors = [ "Codecrafters <hello@codecrafters.io>" ]
+edition = "2024"
+name    = "codecrafters-dns-server"
+version = "0.1.0"
 
 [lints]
 clippy = { all = "deny" }
@@ -18,6 +17,7 @@ strip         = true
 
 [dependencies]
 anyhow             = "1"
+bitflags = "2.13.2"
 bytes              = "1.12"
 color-eyre         = "0.6.5"
 thiserror          = "2"
