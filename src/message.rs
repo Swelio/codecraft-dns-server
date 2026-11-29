@@ -1,53 +1,159 @@
-pub mod builder;
+use deku::{DekuRead, DekuWrite};
 
-use bytes::{BufMut, BytesMut};
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "big")]
+pub struct DnsMessage {
+    pub id: u16,
+    #[deku(bits = 1)]
+    pub qr: bool,
+    pub op_code: OpCode,
+    #[deku(bits = 1)]
+    pub authoritative_answer: bool,
+    #[deku(bits = 1)]
+    pub truncation: bool,
+    #[deku(bits = 1)]
+    pub recursion_desired: bool,
+    #[deku(bits = 1)]
+    pub recursion_available: bool,
+    #[deku(bits = 3)]
+    pub zero: u8,
+    #[deku(bits = 4)]
+    pub response_code: u8,
+    #[deku(update = "self.question.len()")]
+    pub question_count: u16,
+    #[deku(update = "self.answer.len()")]
+    pub answer_count: u16,
+    #[deku(update = "self.authority.len()")]
+    pub name_server_count: u16,
+    #[deku(update = "self.additional.len()")]
+    pub additional_records_count: u16,
+    #[deku(count = "question_count")]
+    pub question: Vec<DnsQuestion>,
+    #[deku(count = "answer_count")]
+    pub answer: Vec<ResourceRecord>,
+    #[deku(count = "name_server_count")]
+    pub authority: Vec<ResourceRecord>,
+    #[deku(count = "additional_records_count")]
+    pub additional: Vec<ResourceRecord>,
+}
 
-#[derive(Debug)]
-pub struct Message(BytesMut);
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(
+    id_type = "u8",
+    bits = 4,
+    endian = "endian",
+    ctx = "endian: deku::ctx::Endian"
+)]
+#[repr(u8)]
+pub enum OpCode {
+    StandardQuery = 0x0,
+    InverseQuery = 0x1,
+    ServerStatusRequest = 0x2,
+    #[deku(id_pat = "0x3..=0xF")]
+    Future,
+}
 
-impl Message {
-    pub fn is_question(&self) -> bool {
-        (self.0[2] & (0x01 << 7)) == 0x00
-    }
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
+pub struct DnsQuestion {
+    domain_name: DnsName,
+    kind: RecordKind,
+    class: u16,
+}
 
-    pub fn is_response(&self) -> bool {
-        !self.is_question()
-    }
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
+pub struct ResourceRecord {
+    name: DnsName,
+    kind: RecordKind,
+    class: RecordClass,
+    time_to_live: u32,
+    #[deku(update = "self.data.len()")]
+    data_length: u16,
+    #[deku(count = "data_length")]
+    data: Vec<u8>,
+}
 
-    pub fn toggle_qr(&mut self) -> &Self {
-        self.0[2] ^= 0x01 << 7;
-        self
-    }
-
-    pub fn insert_record(&mut self, record: &str) -> &mut Self {
-        let mut answers_count = u16::from_be_bytes(self.0[6..8].as_array::<2>().copied().unwrap());
-        answers_count += 1;
-
-        let mut answer_buf = BytesMut::new();
-
-        for label in record.split('.') {
-            let len = label.len() as u8;
-            answer_buf.put_u8(len);
-            answer_buf.put_slice(label.as_bytes());
+impl ResourceRecord {
+    pub fn new_answer(name: DnsName) -> Self {
+        Self {
+            name,
+            kind: RecordKind::Address,
+            class: RecordClass::Internet,
+            time_to_live: 60,
+            data_length: 4,
+            data: vec![8, 8, 8, 8],
         }
-
-        answer_buf.put_u8(0x00);
-        self.0.put_slice(&answer_buf);
-        self.0[6..8].copy_from_slice(&answers_count.to_be_bytes());
-        self
     }
 }
 
-impl TryFrom<BytesMut> for Message {
-    type Error = color_eyre::eyre::Error;
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
+pub struct DnsName(#[deku(until = "|v: &DnsLabel| v.length == 0")] Vec<DnsLabel>);
 
-    fn try_from(bytes: BytesMut) -> Result<Self, Self::Error> {
-        Ok(Self(bytes))
+impl DnsName {
+    pub fn new(value: &str) -> Self {
+        let labels = value
+            .split('.')
+            .map(DnsLabel::new)
+            .chain([DnsLabel::new("")])
+            .collect();
+
+        Self(labels)
     }
 }
 
-impl AsRef<[u8]> for Message {
-    fn as_ref(&self) -> &[u8] {
-        &self.0
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
+pub struct DnsLabel {
+    #[deku(update = "self.data.len()")]
+    length: u8,
+    #[deku(count = "length")]
+    data: Vec<u8>,
+}
+
+impl DnsLabel {
+    pub fn new(value: &str) -> Self {
+        let data = value.as_bytes().to_vec();
+        let length = data.len() as u8;
+
+        Self { length, data }
     }
+}
+
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(id_type = "u16", endian = "endian", ctx = "endian: deku::ctx::Endian")]
+#[repr(u16)]
+pub enum RecordKind {
+    Address = 0x01,
+    NameServer,
+    MailDestination,
+    MailFowarder,
+    CanonicalName,
+    StartOfAuthorityZone,
+    MailboxDomainName,
+    MailGroupMember,
+    MailRenameDomainName,
+    Null,
+    WellKnownServiceDescription,
+    DomainNamePointer,
+    HostInformation,
+    MailboxInformation,
+    MailExchange,
+    Text,
+    ZoneTransferRequest = 0xFC,
+    MailboxRelated,
+    MailAgent,
+    AllRecords,
+}
+
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(id_type = "u16", endian = "endian", ctx = "endian: deku::ctx::Endian")]
+#[repr(u16)]
+pub enum RecordClass {
+    Internet = 0x01,
+    CSNet,
+    Chaos,
+    Hesiod,
+    Any = 0xFF,
 }

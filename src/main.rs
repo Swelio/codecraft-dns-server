@@ -1,13 +1,13 @@
 pub mod message;
 
 use bytes::BytesMut;
+use deku::{DekuContainerRead, DekuContainerWrite, DekuUpdate};
 use tokio::net::UdpSocket;
 use tracing::{debug, info};
 
-use self::message::Message;
+use self::message::{DnsMessage, DnsName, ResourceRecord};
 
 const MAX_SIZE: usize = 0x0200;
-const RECORDS: &[&str] = &["codecrafters.io"];
 
 #[tokio::main]
 async fn main() -> color_eyre::eyre::Result<()> {
@@ -25,10 +25,16 @@ async fn main() -> color_eyre::eyre::Result<()> {
         let (size, source) = udp_socket.recv_buf_from(&mut buf).await?;
         debug!("Received {size} bytes from {source}");
 
-        let mut message = Message::try_from(BytesMut::from(&buf[..size]))?;
-        message.toggle_qr();
+        let (_, mut message) = DnsMessage::from_bytes((&buf, 0x00))?;
+        message.qr = true;
+        message
+            .answer
+            .push(ResourceRecord::new_answer(DnsName::new("codecrafters.io")));
+        message.update()?;
 
-        udp_socket.send_to(message.as_ref(), source).await?;
+        udp_socket
+            .send_to(message.to_bytes()?.as_ref(), source)
+            .await?;
         debug!("Sent response");
     }
 }
