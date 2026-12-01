@@ -27,9 +27,11 @@ async fn main() -> color_eyre::eyre::Result<()> {
 
         let (_, mut message) = DnsMessage::from_bytes((&buf, 0x00))?;
         message.qr = true;
+        let question_domain = &message.question[0].domain_name;
+
         message
             .answer
-            .push(ResourceRecord::new_answer(DnsName::new("codecrafters.io")));
+            .push(ResourceRecord::new_answer(question_domain.to_owned()));
 
         if let OpCode::StandardQuery = message.op_code {
             message.response_code = ResponseCode::NoError;

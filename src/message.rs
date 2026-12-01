@@ -1,6 +1,6 @@
 use deku::{DekuRead, DekuWrite};
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "big")]
 pub struct DnsMessage {
     pub id: u16,
@@ -36,7 +36,7 @@ pub struct DnsMessage {
     pub additional: Vec<ResourceRecord>,
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(
     id_type = "u8",
     bits = 4,
@@ -52,7 +52,7 @@ pub enum OpCode {
     Future,
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(
     id_type = "u8",
     bits = 4,
@@ -71,15 +71,15 @@ pub enum ResponseCode {
     Future,
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct DnsQuestion {
-    domain_name: DnsName,
-    kind: RecordKind,
-    class: u16,
+    pub domain_name: DnsName,
+    pub kind: RecordKind,
+    pub class: u16,
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct ResourceRecord {
     name: DnsName,
@@ -105,7 +105,7 @@ impl ResourceRecord {
     }
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct DnsName(#[deku(until = "|v: &DnsLabel| v.length == 0")] Vec<DnsLabel>);
 
@@ -121,7 +121,7 @@ impl DnsName {
     }
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct DnsLabel {
     #[deku(update = "self.data.len()")]
@@ -139,7 +139,7 @@ impl DnsLabel {
     }
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(id_type = "u16", endian = "endian", ctx = "endian: deku::ctx::Endian")]
 #[repr(u16)]
 pub enum RecordKind {
@@ -165,7 +165,7 @@ pub enum RecordKind {
     AllRecords,
 }
 
-#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(id_type = "u16", endian = "endian", ctx = "endian: deku::ctx::Endian")]
 #[repr(u16)]
 pub enum RecordClass {
