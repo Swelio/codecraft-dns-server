@@ -5,7 +5,7 @@ use deku::{DekuContainerRead, DekuContainerWrite, DekuUpdate};
 use tokio::net::UdpSocket;
 use tracing::{debug, info};
 
-use self::message::{DnsMessage, DnsName, ResourceRecord};
+use self::message::{DnsMessage, DnsName, OpCode, ResourceRecord, ResponseCode};
 
 const MAX_SIZE: usize = 0x0200;
 
@@ -30,6 +30,13 @@ async fn main() -> color_eyre::eyre::Result<()> {
         message
             .answer
             .push(ResourceRecord::new_answer(DnsName::new("codecrafters.io")));
+
+        if let OpCode::StandardQuery = message.op_code {
+            message.response_code = ResponseCode::NoError;
+        } else {
+            message.response_code = ResponseCode::NotImplemented;
+        }
+
         message.update()?;
 
         udp_socket

@@ -17,8 +17,7 @@ pub struct DnsMessage {
     pub recursion_available: bool,
     #[deku(bits = 3)]
     pub zero: u8,
-    #[deku(bits = 4)]
-    pub response_code: u8,
+    pub response_code: ResponseCode,
     #[deku(update = "self.question.len()")]
     pub question_count: u16,
     #[deku(update = "self.answer.len()")]
@@ -50,6 +49,25 @@ pub enum OpCode {
     InverseQuery = 0x1,
     ServerStatusRequest = 0x2,
     #[deku(id_pat = "0x3..=0xF")]
+    Future,
+}
+
+#[derive(Debug, PartialEq, DekuRead, DekuWrite)]
+#[deku(
+    id_type = "u8",
+    bits = 4,
+    endian = "endian",
+    ctx = "endian: deku::ctx::Endian"
+)]
+#[repr(u8)]
+pub enum ResponseCode {
+    NoError = 0x0,
+    FormatError,
+    ServerFailure,
+    NameError,
+    NotImplemented,
+    Refused,
+    #[deku(id_pat = "0x6..=0xF")]
     Future,
 }
 
