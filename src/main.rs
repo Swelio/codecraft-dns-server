@@ -5,7 +5,7 @@ use deku::{DekuContainerRead, DekuContainerWrite, DekuUpdate};
 use tokio::net::UdpSocket;
 use tracing::{debug, info};
 
-use self::message::{DnsMessage, DnsName, OpCode, ResourceRecord, ResponseCode};
+use self::message::{DnsMessage, OpCode, ResourceRecord, ResponseCode};
 
 const MAX_SIZE: usize = 0x0200;
 
