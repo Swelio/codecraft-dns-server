@@ -11,8 +11,8 @@ const MAX_SIZE: usize = 0x0200;
 
 #[tokio::main]
 async fn main() -> color_eyre::eyre::Result<()> {
-    tracing_subscriber::fmt::init();
     color_eyre::install()?;
+    tracing_subscriber::fmt::init();
 
     let udp_socket = UdpSocket::bind("127.0.0.1:2053").await?;
     let mut buf = BytesMut::with_capacity(MAX_SIZE);
@@ -26,12 +26,14 @@ async fn main() -> color_eyre::eyre::Result<()> {
         debug!("Received {size} bytes from {source}");
 
         let (_, mut message) = DnsMessage::from_bytes((&buf, 0x00))?;
-        message.qr = true;
-        let question_domain = &message.question[0].domain_name;
 
-        message
-            .answer
-            .push(ResourceRecord::new_answer(question_domain.to_owned()));
+        message.qr = true;
+        message.answer.extend(
+            message
+                .question
+                .iter()
+                .map(|question| ResourceRecord::new_answer(question.domain_name.to_owned())),
+        );
 
         if let OpCode::StandardQuery = message.op_code {
             message.response_code = ResponseCode::NoError;

@@ -107,7 +107,12 @@ impl ResourceRecord {
 
 #[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
-pub struct DnsName(#[deku(until = "|v: &DnsLabel| v.length == 0")] Vec<DnsLabel>);
+pub struct DnsName(
+    #[deku(
+        until = "|v: &DnsDomainFragment| v.length() == 0 || matches!(v, DnsDomainFragment::Pointer(_))"
+    )]
+    Vec<DnsDomainFragment>,
+);
 
 impl DnsName {
     pub fn new(value: &str) -> Self {
@@ -115,6 +120,7 @@ impl DnsName {
             .split('.')
             .map(DnsLabel::new)
             .chain([DnsLabel::new("")])
+            .map(DnsDomainFragment::Label)
             .collect();
 
         Self(labels)
@@ -122,9 +128,32 @@ impl DnsName {
 }
 
 #[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
+#[deku(
+    id_type = "u8",
+    bits = 2,
+    endian = "endian",
+    ctx = "endian: deku::ctx::Endian"
+)]
+pub enum DnsDomainFragment {
+    #[deku(id = "0b00")]
+    Label(DnsLabel),
+    #[deku(id = "0b11")]
+    Pointer(DnsPointer),
+}
+
+impl DnsDomainFragment {
+    pub fn length(&self) -> u8 {
+        match self {
+            DnsDomainFragment::Label(dns_label) => dns_label.length,
+            DnsDomainFragment::Pointer(_) => 14_u8,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct DnsLabel {
-    #[deku(update = "self.data.len()")]
+    #[deku(bits = 6, update = "self.data.len()")]
     length: u8,
     #[deku(count = "length")]
     data: Vec<u8>,
@@ -137,6 +166,13 @@ impl DnsLabel {
 
         Self { length, data }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
+#[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
+pub struct DnsPointer {
+    #[deku(bits = 14)]
+    offset: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
