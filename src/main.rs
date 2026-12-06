@@ -37,9 +37,11 @@ async fn main() -> color_eyre::eyre::Result<()> {
         debug!("Received {size} bytes from {source}");
 
         let (_, message) = DnsMessage::from_bytes((&buf, 0x00))?;
-        let mut message = decompress(&buf, message)?;
+        let message = decompress(&buf, message)?;
 
-        let futures = std::mem::take(&mut message.question)
+        let futures = message
+            .question
+            .clone()
             .into_iter()
             .map(|question| -> color_eyre::Result<_> {
                 let fut = async {
@@ -49,18 +51,14 @@ async fn main() -> color_eyre::eyre::Result<()> {
                     };
                     new_message.update()?;
 
-                    debug!("Preparing message: {new_message:?}");
                     let mut buf = vec![0u8; MAX_SIZE];
-                    message.to_slice(&mut buf)?;
+                    new_message.to_slice(&mut buf[..MAX_SIZE])?;
                     udp_socket.send_to(&buf, &args.resolver).await?;
 
                     buf.clear();
-                    buf.resize(MAX_SIZE, 0);
-                    udp_socket.recv_buf_from(&mut buf).await?;
-
+                    udp_socket.recv_buf(&mut buf).await?;
                     let (_, answer) = DnsMessage::from_bytes((&buf, 0x00))?;
                     let answer = decompress(&buf, answer)?;
-                    debug!("got answer from resolver: {answer:?}");
 
                     Ok::<_, color_eyre::Report>(answer)
                 };
