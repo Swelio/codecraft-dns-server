@@ -111,7 +111,7 @@ pub struct DnsName(
     #[deku(
         until = "|v: &DnsDomainFragment| v.length() == 0 || matches!(v, DnsDomainFragment::Pointer(_))"
     )]
-    Vec<DnsDomainFragment>,
+    pub Vec<DnsDomainFragment>,
 );
 
 impl DnsName {
@@ -172,7 +172,7 @@ impl DnsLabel {
 #[deku(endian = "endian", ctx = "endian: deku::ctx::Endian")]
 pub struct DnsPointer {
     #[deku(bits = 14)]
-    offset: u16,
+    pub offset: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, DekuRead, DekuWrite)]
