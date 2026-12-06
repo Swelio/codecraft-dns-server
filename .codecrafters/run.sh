@@ -8,4 +8,7 @@
 
 set -e # Exit on failure
 
+export RUST_BACKTRACE=full
+export RUST_LOG=debug
+
 exec /tmp/codecrafters-build-dns-server-rust/release/codecrafters-dns-server "$@"

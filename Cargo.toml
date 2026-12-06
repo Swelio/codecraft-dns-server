@@ -20,6 +20,7 @@ bytes = "1.12"
 clap = { version = "4.6.10", features = [ "derive" ] }
 color-eyre = "0.6.5"
 deku = { version = "0.20", features = [ "logging" ] }
+futures = "0.3"
 log = "0.4"
 tokio = { version = "1.53.1", features = [ "full" ] }
 tracing = { version = "0.1.44", features = [
