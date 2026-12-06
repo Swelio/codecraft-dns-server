@@ -8,7 +8,7 @@ use deku::{DekuContainerRead, DekuContainerWrite, DekuReader, DekuUpdate, reader
 use tokio::net::UdpSocket;
 use tracing::{debug, info};
 
-use self::message::{DnsDomainFragment, DnsMessage, DnsName};
+use self::message::{DnsDomainFragment, DnsMessage, DnsName, OpCode, ResponseCode};
 
 const MAX_SIZE: usize = 0x0200;
 
@@ -72,11 +72,17 @@ async fn main() -> color_eyre::eyre::Result<()> {
             .await
             .into_iter()
             .collect::<Result<Vec<_>, _>>()?;
+        let response_code = if message.op_code == OpCode::StandardQuery {
+            ResponseCode::NoError
+        } else {
+            ResponseCode::NotImplemented
+        };
         let mut final_answer = answers.into_iter().fold(message, |mut acc, answer| {
             acc.answer.extend(answer.answer);
             acc
         });
         final_answer.qr = true;
+        final_answer.response_code = response_code;
         final_answer.update()?;
         buf.clear();
         buf.resize(MAX_SIZE, 0);
